@@ -1,3 +1,5 @@
+import os
+
 from fastapi import Depends, FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
@@ -8,9 +10,12 @@ from typing import List, Optional
 try:
     from . import models, schemas
     from .database import engine, get_db
-except Exception:
+    from .ticketing import models as ticketing_models  # noqa: F401  (registers the tables)
+    from .ticketing.router import router as ticketing_router
+except ImportError:
     import models, schemas
     from database import engine, get_db
+    ticketing_router = None  # ticketing needs: uvicorn backend.app:app
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -24,7 +29,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-ADMIN_TOKEN = "secret-admin-token"
+ADMIN_TOKEN = os.getenv("VYN_ADMIN_TOKEN", "secret-admin-token")
+
+if ticketing_router is not None:
+    app.include_router(ticketing_router)
 
 
 def require_admin(x_admin_token: Optional[str] = Header(None)):
