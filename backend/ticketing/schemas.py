@@ -5,15 +5,51 @@ from pydantic import BaseModel, Field
 
 
 class EventCreate(BaseModel):
-    title: str
-    venue_name: str
+    title: str = Field(min_length=1)
+    venue_name: str = Field(min_length=1)
     starts_at: datetime
     max_seats_per_order: int = Field(6, ge=1, le=50)
     hold_minutes: int = Field(10, ge=1, le=60)
+    kind: Literal["show", "exclusive"] = "show"
+    description: str = ""
+    lineup: str = ""
+    cover_url: Optional[str] = None
+    teaser: str = ""
+    access: Literal["open", "invite"] = "open"
+    invite_code: Optional[str] = None
+    premiere_at: Optional[datetime] = None
+    takedown_at: Optional[datetime] = None
 
 
-class EventOut(EventCreate):
+class PublicEventOut(BaseModel):
     id: int
+    title: str
+    venue_name: str
+    starts_at: datetime
+    max_seats_per_order: int
+    hold_minutes: int
+    kind: str
+    description: str
+    lineup: str
+    cover_url: Optional[str] = None
+    access: str
+    premiere_at: Optional[datetime] = None
+
+
+EventOut = PublicEventOut
+
+
+class AdminEventOut(EventCreate):
+    id: int
+    status: str = "draft"
+    capacity: int = 0
+    sold: int = 0
+    revenue: int = 0
+
+
+class TeaserOut(BaseModel):
+    premiere_at: datetime
+    teaser: str
 
 
 class Shape(BaseModel):

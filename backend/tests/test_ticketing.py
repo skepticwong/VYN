@@ -1,6 +1,6 @@
 from datetime import timedelta
 
-from backend.ticketing import service
+from backend import clock
 
 from .conftest import ADMIN
 
@@ -65,8 +65,8 @@ def test_adding_seats_keeps_one_timer(client, event):
 def test_expired_hold_frees_the_seat(client, event, monkeypatch):
     seat = event["seats"]["A1"]
     client.post(f"/events/{event['id']}/holds", json={"seat_ids": [seat]})
-    later = service.now() + timedelta(minutes=11)
-    monkeypatch.setattr(service, "now", lambda: later)
+    later = clock.now() + timedelta(minutes=11)
+    monkeypatch.setattr(clock, "now", lambda: later)
     assert _statuses(client, event["id"])["A1"] == "available"
     assert client.post(f"/events/{event['id']}/holds", json={"seat_ids": [seat]}).status_code == 200
 
@@ -106,8 +106,8 @@ def test_failed_payment_frees_seats(client, event):
 
 def test_checkout_after_hold_expired_is_refused(client, event, monkeypatch):
     hold = client.post(f"/events/{event['id']}/holds", json={"seat_ids": [event["seats"]["A1"]]}).json()
-    later = service.now() + timedelta(minutes=11)
-    monkeypatch.setattr(service, "now", lambda: later)
+    later = clock.now() + timedelta(minutes=11)
+    monkeypatch.setattr(clock, "now", lambda: later)
     r = client.post(f"/events/{event['id']}/checkout", json={
         "hold_token": hold["hold_token"], "buyer_name": "Tawonga", "buyer_phone": "0881234567"})
     assert r.status_code == 409
@@ -116,8 +116,8 @@ def test_checkout_after_hold_expired_is_refused(client, event, monkeypatch):
 def test_late_payment_for_a_seat_sold_meanwhile_needs_refund(client, event, monkeypatch):
     # Buyer 1 starts paying, then their hold runs out.
     _, co1 = _buy(client, event, ["A1"], "Slow")
-    later = service.now() + timedelta(minutes=11)
-    monkeypatch.setattr(service, "now", lambda: later)
+    later = clock.now() + timedelta(minutes=11)
+    monkeypatch.setattr(clock, "now", lambda: later)
     # Buyer 2 grabs and pays for the same seat.
     _, co2 = _buy(client, event, ["A1"], "Fast")
     assert client.post(f"/payments/fake/{co2['payment_ref']}/complete").json()["status"] == "paid"

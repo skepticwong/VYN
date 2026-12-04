@@ -1,4 +1,4 @@
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import relationship
 
 from ..database import Base
@@ -13,6 +13,18 @@ class Event(Base):
     starts_at = Column(DateTime, nullable=False)
     max_seats_per_order = Column(Integer, nullable=False, default=6)
     hold_minutes = Column(Integer, nullable=False, default=10)
+    kind = Column(String, nullable=False, default="show")  # show | exclusive
+    description = Column(Text, nullable=False, default="")
+    lineup = Column(String, nullable=False, default="")
+    cover_url = Column(String, nullable=True)
+    # Teaser shown on the home page before the premiere, without details.
+    teaser = Column(String, nullable=False, default="")
+    access = Column(String, nullable=False, default="open")  # open | invite
+    invite_code = Column(String, nullable=True)
+    # No premiere time = draft. The event appears at premiere_at and leaves the
+    # public site at takedown_at. Tickets stay valid either way.
+    premiere_at = Column(DateTime, nullable=True)
+    takedown_at = Column(DateTime, nullable=True)
     # Floor plan canvas, in plan units (the frontend scales it to fit).
     plan_width = Column(Integer, nullable=False, default=1000)
     plan_height = Column(Integer, nullable=False, default=700)

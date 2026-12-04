@@ -29,6 +29,7 @@ def event(client):
     """An event with a small floor plan: 2 VIP seats, 3 general seats, one of them blocked."""
     ev = client.post("/admin/events", headers=ADMIN, json={
         "title": "Test night", "venue_name": "Hall", "starts_at": "2027-01-10T19:00:00", "max_seats_per_order": 3,
+        "premiere_at": "2026-01-01T00:00:00",
     }).json()
     plan = {
         "width": 400, "height": 300,

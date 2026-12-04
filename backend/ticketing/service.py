@@ -1,14 +1,15 @@
 """Ticketing rules. Everything that decides who gets a seat lives here."""
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Iterable, Optional
 
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .. import clock
 from . import models
-from .payments import PaymentProvider
+from ..payments import PaymentProvider
 
 
 class TicketingError(Exception):
@@ -18,14 +19,35 @@ class TicketingError(Exception):
         self.detail = detail
 
 
-def now() -> datetime:
-    """Naive UTC, so SQLite and PostgreSQL store the same thing. Tests patch this."""
-    return datetime.now(UTC).replace(tzinfo=None)
+def now():
+    return clock.now()
 
 
 def get_event(db: Session, event_id: int) -> models.Event:
     event = db.get(models.Event, event_id)
     if event is None:
+        raise TicketingError(404, "Event not found")
+    return event
+
+
+def event_status(event: models.Event) -> str:
+    """draft -> scheduled -> live -> taken_down. Premieres and takedowns happen by time, no job needed."""
+    t = now()
+    if event.premiere_at is None:
+        return "draft"
+    if event.premiere_at > t:
+        return "scheduled"
+    if event.takedown_at is not None and event.takedown_at <= t:
+        return "taken_down"
+    return "live"
+
+
+def get_public_event(db: Session, event_id: int, code: Optional[str]) -> models.Event:
+    """An event buyers may see: live, and open or opened with its invite code."""
+    event = db.get(models.Event, event_id)
+    if event is None or event_status(event) != "live":
+        raise TicketingError(404, "Event not found")
+    if event.access == "invite" and (not code or not secrets.compare_digest(code, event.invite_code or "")):
         raise TicketingError(404, "Event not found")
     return event
 
