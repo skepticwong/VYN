@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { mwk, parseUtc, request } from './api';
+import { mwk, parseUtc, request } from '../api';
+import './ticketing.css';
 import SeatMap from './SeatMap';
 
 const STATUS_WORDS = { available: '', yours: ', selected', held: ', held by someone else', sold: ', sold', blocked: ', not for sale' };
@@ -16,7 +17,8 @@ function useCountdown(until) {
   return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 }
 
-export default function SeatPicker({ eventId }) {
+export default function SeatPicker({ eventId, code = '' }) {
+  const q = code ? `code=${encodeURIComponent(code)}` : '';
   const tokenKey = `vyn-hold-${eventId}`;
   const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey));
   const [map, setMap] = useState(null);
@@ -28,9 +30,10 @@ export default function SeatPicker({ eventId }) {
 
   const load = useCallback(async () => {
     try {
-      setMap(await request(`/events/${eventId}/seat-map${token ? `?hold_token=${encodeURIComponent(token)}` : ''}`));
+      const params = [token && `hold_token=${encodeURIComponent(token)}`, q].filter(Boolean).join('&');
+      setMap(await request(`/events/${eventId}/seat-map${params ? `?${params}` : ''}`));
     } catch (e) { setError(e.message); }
-  }, [eventId, token]);
+  }, [eventId, token, q]);
 
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t); }, [load]);
 
@@ -48,7 +51,7 @@ export default function SeatPicker({ eventId }) {
       if (seat.status === 'yours') {
         await request(`/holds/${encodeURIComponent(token)}/seats/${seat.id}`, { method: 'DELETE' });
       } else {
-        const hold = await request(`/events/${eventId}/holds`, { method: 'POST', body: { seat_ids: [seat.id], hold_token: token } });
+        const hold = await request(`/events/${eventId}/holds${q ? `?${q}` : ''}`, { method: 'POST', body: { seat_ids: [seat.id], hold_token: token } });
         sessionStorage.setItem(tokenKey, hold.hold_token);
         setToken(hold.hold_token);
       }
@@ -61,7 +64,7 @@ export default function SeatPicker({ eventId }) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      setPayment(await request(`/events/${eventId}/checkout`, { method: 'POST', body: { ...buyer, hold_token: token, buyer_email: buyer.buyer_email || null } }));
+      setPayment(await request(`/events/${eventId}/checkout${q ? `?${q}` : ''}`, { method: 'POST', body: { ...buyer, hold_token: token, buyer_email: buyer.buyer_email || null } }));
     } catch (err) { setError(err.message); }
     setBusy(false);
   }
@@ -78,17 +81,11 @@ export default function SeatPicker({ eventId }) {
     setBusy(false);
   }
 
-  if (!map) return <div className="tk"><div className="tk-wrap">{error ? <p className="tk-error">{error}</p> : 'Loading seats…'}</div></div>;
+  if (!map) return <div className="tk">{error ? <p className="tk-error">{error}</p> : <p>Loading seats…</p>}</div>;
 
   const total = mine.reduce((sum, s) => sum + s.price, 0);
   return (
     <div className="tk">
-      <div className="tk-wrap">
-        <header className="tk-top">
-          <a className="tk-logo" href="#/">vyn</a>
-          <span className="tk-pill">{map.event.venue_name} · {new Date(map.event.starts_at).toLocaleString()}</span>
-        </header>
-        <h1 style={{ marginBottom: 24 }}>{map.event.title}</h1>
         <div className="tk-grid">
           <section className="tk-card tk-main" aria-label="Seat map">
             <div className="tk-row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
@@ -144,7 +141,6 @@ export default function SeatPicker({ eventId }) {
             </div>
           </aside>
         </div>
-      </div>
     </div>
   );
 }

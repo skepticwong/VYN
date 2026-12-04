@@ -17,3 +17,19 @@ export async function request(path, { method = 'GET', body, admin } = {}) {
 export const parseUtc = (s) => (s ? new Date(s.endsWith('Z') ? s : `${s}Z`) : null);
 
 export const mwk = (n) => `MWK ${Number(n).toLocaleString('en-US')}`;
+
+export const adminToken = () => sessionStorage.getItem('vyn-admin') || '';
+export const admin = (path, opts = {}) => request(path, { ...opts, admin: adminToken() });
+
+export function formatDate(s, opts = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) {
+  const d = s instanceof Date ? s : parseUtc(s);
+  return d.toLocaleString('en-GB', opts);
+}
+
+// <input type="datetime-local"> works in local time; the API stores naive UTC.
+export const utcToLocalInput = (s) => {
+  if (!s) return '';
+  const d = parseUtc(s);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+export const localInputToUtc = (v) => (v ? new Date(v).toISOString().slice(0, 19) : null);

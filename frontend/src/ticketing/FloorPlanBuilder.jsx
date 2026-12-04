@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { mwk, request } from './api';
+import { mwk, request } from '../api';
+import './ticketing.css';
 import SeatMap from './SeatMap';
 
 const EMPTY_PLAN = {
@@ -51,14 +52,10 @@ function fromSeatMap(m) {
   };
 }
 
-export default function FloorPlanBuilder({ eventId: initialEventId }) {
-  const [admin, setAdmin] = useState(() => sessionStorage.getItem('vyn-admin') || '');
-  const [events, setEvents] = useState([]);
-  const [eventId, setEventId] = useState(initialEventId || '');
+export default function FloorPlanBuilder({ admin, eventId, eventTitle }) {
   const [plan, setPlan] = useState(EMPTY_PLAN);
   const [tool, setTool] = useState('move');
   const [msg, setMsg] = useState({ error: '', ok: '' });
-  const [newEvent, setNewEvent] = useState({ title: '', venue_name: '', starts_at: '', max_seats_per_order: 6 });
   const [gen, setGen] = useState({ section: 'gen', rows: 'A-C', perRow: 14, startX: 220, startY: 140, seatGap: 32, rowGap: 34, curve: 0, aisleAfter: 7, aisleGap: 30 });
   const [shape, setShape] = useState({ kind: 'bar', x: 40, y: 600, w: 160, h: 60, label: 'BAR' });
   const [templates, setTemplates] = useState(() => JSON.parse(localStorage.getItem(TEMPLATES_KEY) || '{}'));
@@ -68,32 +65,16 @@ export default function FloorPlanBuilder({ eventId: initialEventId }) {
   const fail = (e) => setMsg({ error: e.message || String(e), ok: '' });
   const ok = (text) => setMsg({ error: '', ok: text });
 
-  useEffect(() => { sessionStorage.setItem('vyn-admin', admin); }, [admin]);
-  useEffect(() => {
-    if (!admin) return;
-    request('/admin/events', { admin }).then(setEvents).catch(fail);
-  }, [admin]);
   useEffect(() => {
     if (!eventId) return;
-    request(`/events/${eventId}/seat-map`).then((m) => setPlan(m.seats.length ? fromSeatMap(m) : EMPTY_PLAN)).catch(fail);
-    window.location.hash = `#/admin/floor-plan/${eventId}`;
-  }, [eventId]);
-
-  async function createEvent(e) {
-    e.preventDefault();
-    try {
-      const ev = await request('/admin/events', { method: 'POST', admin, body: { ...newEvent, max_seats_per_order: Number(newEvent.max_seats_per_order) } });
-      setEvents([...events, ev]);
-      setEventId(String(ev.id));
-      ok(`Created “${ev.title}”. Now draw its floor plan.`);
-    } catch (err) { fail(err); }
-  }
+    request(`/admin/events/${eventId}/seat-map`, { admin }).then((m) => setPlan(m.seats.length ? fromSeatMap(m) : EMPTY_PLAN)).catch(fail);
+  }, [eventId, admin]);
 
   async function save() {
     try {
       const body = { ...plan, width: Number(plan.width), height: Number(plan.height) };
       await request(`/admin/events/${eventId}/floor-plan`, { method: 'PUT', admin, body });
-      ok(`Saved: ${plan.seats.length} seats. Buyers see it at #/events/${eventId}`);
+      ok(`Saved: ${plan.seats.length} seats.`);
     } catch (err) { fail(err); }
   }
 
@@ -150,31 +131,8 @@ export default function FloorPlanBuilder({ eventId: initialEventId }) {
 
   return (
     <div className="tk">
-      <div className="tk-wrap">
-        <header className="tk-top">
-          <a className="tk-logo" href="#/">vyn</a>
-          <span className="tk-pill">Floor plan builder</span>
-        </header>
-
-        <div className="tk-card" style={{ marginBottom: 24 }}>
-          <div className="tk-row">
-            <label>Admin token<input type="password" value={admin} onChange={(e) => setAdmin(e.target.value)} /></label>
-            <label>Event
-              <select value={eventId} onChange={(e) => setEventId(e.target.value)}>
-                <option value="">Choose an event…</option>
-                {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.title} · {ev.venue_name}</option>)}
-              </select>
-            </label>
-          </div>
-          <form onSubmit={createEvent} className="tk-row" style={{ marginTop: 16 }}>
-            <label>New event title<input required {...num(newEvent, setNewEvent, 'title')} /></label>
-            <label>Venue<input required {...num(newEvent, setNewEvent, 'venue_name')} /></label>
-            <label>Starts<input required type="datetime-local" {...num(newEvent, setNewEvent, 'starts_at')} /></label>
-            <label>Max seats per buyer<input type="number" min="1" {...num(newEvent, setNewEvent, 'max_seats_per_order')} /></label>
-            <button className="tk-btn ghost">Create event</button>
-          </form>
-        </div>
-
+      <div>
+        <h2 style={{ marginBottom: 16 }}>Floor plan · {eventTitle}</h2>
         {msg.error && <p className="tk-error" role="alert" style={{ marginBottom: 16 }}>{msg.error}</p>}
         {msg.ok && <p className="tk-pill" role="status" style={{ marginBottom: 16 }}>{msg.ok}</p>}
 

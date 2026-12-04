@@ -1,9 +1,8 @@
 .tk { --ink: #344C4B; --ground: #F4F3EC; --spring: #DFE0C3; --coral: #E5765C; --coral-deep: #B5452F; --turq: #8CBEBF;
-  min-height: 100vh; background: var(--ground); color: var(--ink); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  color: var(--ink); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
 .tk-wrap { max-width: 1360px; margin: 0 auto; padding: 24px; }
 .tk-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-bottom: 24px; }
 .tk-logo { font-size: 40px; font-weight: 300; letter-spacing: 6px; }
-.tk h1 { font-family: inherit; font-weight: 500; font-size: clamp(32px, 4vw, 56px); line-height: 1.05; letter-spacing: -1px; }
 .tk h2 { font-family: inherit; font-weight: 500; font-size: 22px; margin: 0 0 12px; }
 .tk-grid { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .tk-card { background: #fff; border-radius: 28px; padding: 28px; }
